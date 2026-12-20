@@ -188,3 +188,5 @@
 
 > 2026-11-22 (3): 사용자 요청으로 섹션 순서 변경 — 마음 전하실 곳(account)을 갤러리와 오시는 길 사이로 이동. 현재 순서: hero, greeting, couple, calendar, gallery, account, venue, guestbook, share. (오케스트레이터 직접 수정, 위 placeholder 표의 index.html 줄 번호는 이 이동 전 기준)
 
+> 2026-12-20: 사용자 요청으로 섹션 순서 재변경 — 마음 전하실 곳(account)을 갤러리 위로 이동. 현재 순서: hero, greeting, couple, calendar, account, gallery, venue, guestbook, share. (오케스트레이터 직접 수정)
+
