@@ -18,7 +18,7 @@
   /* === Typography === */
   /* 한글은 고운바탕(Gowun Batang) 하나로 통일 (2026-11-22, 사용자 선택). 굵기는 400/700 두 가지만 사용.
      영문 장식 글꼴 뒤에도 Gowun Batang 을 두어 영문 클래스 안의 한글도 같은 글꼴로 표시 */
-  --font-ko:         "Gowun Batang", "Nanum Myeongjo", "Apple SD Gothic Neo", "Malgun Gothic", serif;
+  --font-ko:         "Gowun Batang", "Apple SD Gothic Neo", "Malgun Gothic", serif;
   --font-en-serif:   "Cormorant Garamond", "Times New Roman", "Gowun Batang", serif;
   --font-script:     "Allura", "Gowun Batang", cursive;
 
@@ -1039,7 +1039,7 @@ body::before { z-index: 0; }
   border-radius: 0 0 14px 14px;
 }
 .acc-group[open] .acc-list > li:first-child { border-top: 0; }
-@media (max-width: 340px) {
+@media (max-width: 360px) {
   .acc-group summary { font-size: 16px; padding: 16px 14px; gap: 7px; }
   .acc-see { font-size: 13px; gap: 6px; }
 }

@@ -25,3 +25,6 @@
 | 2026-04-29 | 초기 구성 | 전체 (5 agents + 6 skills + CLAUDE.md) | 신규 하네스 구축 |
 | 2026-04-29 | motion-designer 에이전트 + wedding-motion-design 스킬 추가, frontend/QA 모션 통합 | agents/motion-designer.md, skills/wedding-motion-design, skills/wedding-mobile-frontend, skills/wedding-invitation-qa, skills/wedding-invitation, agents/frontend-developer.md, agents/invitation-qa.md | 사용자 요청: 인터랙티브 요소 + 애니메이션 배경 추가 |
 | 2026-11-21 | 글로벌 gpt-image2 스킬을 프로젝트 내장 스킬로 대체(모델 gpt-image-2.6-sunburst), 이미지 저장 경로를 프로젝트 상대 경로 `images/`로 수정 | skills/gpt-image2 (신규), skills/wedding-imagery-gpt-image2, skills/wedding-invitation, agents/image-artist.md, .env.example | 원작자 PC 전용 스킬·경로(/Users/robin/...) 의존 제거 |
+| 2026-11-21 | 개나리 봄 컨셉으로 전환, 실제 이름·일시·예식장·계좌 반영, 갤러리 실제 사진 11장, 약도, RSVP 제거, 방명록(Firestore REST), 카카오 공유, GitHub Pages 배포 | index.html, style.css, script.js, images/, firestore.rules, _workspace/ | 사용자 청첩장 제작 |
+| 2026-11-22 | 한글 글꼴을 Gowun Batang 하나로 통일(사용자 선택), 공유 카드 이미지 재생성 | style.css, index.html, images/share-*-3.png | 사용자 디자인 피드백 |
+| 2026-12-20 | 섹션 순서 변경(계좌를 갤러리 위로), 계좌 버튼을 올리브색 큰 버튼으로, 펼친 목록 글씨 확대, 확대 화면 좌우 스와이프·이동 범위 제한, 최종 검토 수정 | index.html, style.css, script.js | 사용자 피드백(어르신 가독성, 사진 넘기기) |

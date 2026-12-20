@@ -1,234 +1,201 @@
-# QA Report — 2026-11-21 (GitHub 공개 전 전체 점검)
+# QA Report — 2026-12-20 (보내기 전 최종 검토 · 파일/코드/문서 기준)
 
 > 대상: 서주완 ♡ 최윤경 / 2027-04-17(토) 오전 11시 / 파티움하우스 수원 2층 그레이스켈리홀
-> 입력: `_workspace/01~05`, `index.html`(447줄), `style.css`, `script.js`(953줄), `images/` 15개 파일, `audio/bgm.mp3`
-> 이 리포트는 같은 날 앞서 작성한 리포트(개나리 컨셉 전환 직후, 예시 이름·서울 예식장·14시 기준)를 대체한다.
+> 입력: `index.html`(468줄), `style.css`(1559줄), `script.js`(1345줄), `firestore.rules`, `images/` 18개, `audio/bgm.mp3`, `_workspace/01~05`, 이전 리포트(2026-11-21)
+> 범위: 이번 회차는 역할 분담으로 **브라우저 도구 미사용**(오케스트레이터가 실기기형 버튼 테스트 담당). curl·node·python·git 으로만 검증했고, **파일은 이 리포트 외에 수정하지 않았다.**
 
 ## 요약
 
-- **전체 결과: PASS** (FAIL 0건). 하객에게 나가는 정보(이름·함자·서열·일시·장소·주소·계좌·교통편)는 모두 컨셉 시트·카피와 일치한다.
-- 지난 리포트의 WARNING 가운데 하객이 가장 먼저 보게 되는 **짧은 화면에서 히어로 문구와 개나리 가지가 겹치는 문제는 QA가 직접 고쳤다**(style.css:1300-1305).
-- 카테고리별 (PASS / FAIL / WARNING):
+- **전체 결과: FAIL (1건, 경미)** — 하객에게 나가는 정보(이름·함자·서열·일시·장소·주소·계좌·교통편·공유 문구)는 전부 일치한다. 유일한 FAIL은 이전 글꼴 잔재 `Nanum Myeongjo` 가 style.css:21 대체 글꼴 목록에 남은 것(한 줄 삭제로 해결).
+- 배포본 = 로컬: HEAD·origin/main 동일(385da33), 배포된 index/style/script·이미지 18개·bgm 전부 바이트 단위 동일.
+- 방명록: 거부되어야 할 요청 13건 모두 403. 목록 읽기(limit 20) 200, 현재 글 0개. 통과하는 쓰기 요청은 보내지 않았다(테스트 후에도 0개 확인).
 
 | 카테고리 | PASS | FAIL | WARNING |
 |----------|------|------|---------|
-| 1. 정보 정합성 | 30 | 0 | 4 |
-| 2. 모바일 반응형 | 9 | 0 | 2 (1건 직접 수정함) |
-| 3. 접근성 | 13 | 0 | 4 |
-| 4. 인터랙션 | 14 | 0 | 3 |
-| 5. 모션 명세 구현도 | 28 | 0 | 5 |
-| 6. 배포 준비 / 공개 전 점검 | 10 | 0 | 3 |
+| 1. 정보 정합성 | 21 | 1 | 1 |
+| 2. 계좌 | 5 | 0 | 0 |
+| 3. 자산 | 6 | 0 | 2 |
+| 4. 배포본 = 로컬 | 4 | 0 | 0 |
+| 5. 코드 건전성 | 6 | 0 | 7 |
+| 6. 접근성·가독성 | 8 | 0 | 4 |
+| 7. 방명록 보안 | 4 | 0 | 2 |
+| 8. 공개 저장소 | 3 | 0 | 0 |
+| 9. 문서 상태 | — | — | 6 |
 
-- 회귀: 없음. 지난 리포트에서 직접 고친 세 곳(반전 코너 origin, `.bus-green` 대비, 스크롤 인디케이터 중앙 정렬)은 그대로 유지돼 있다. `.bus-green`은 지금 버스 태그 하나의 올리브 색으로 통일돼 해당 클래스가 없다. 지금 쓰는 태그 대비는 크림 글자 / #5F6B2C = 5.60:1.
+- 회귀: 없음. 이전 리포트 WARNING 중 해결된 것 — og:image 절대 URL, 보조 버튼 테두리 대비(#7A8445 3.90:1), 05 문서 제목 예시 이름, README 데모 주소. 남은 것 — `TARGET_HOUR` 죽은 상수, 키보드로 갤러리 사진 확대 불가, 예식 후 D+ 문구, PNG 용량. 이전에 QA가 넣은 `@media (max-height: 760px)` 히어로 보정은 유지됨(style.css:1517-1521).
 
 ### 실행한 자동 검증 (출력 요약)
 
 ```
-예시 이름 잔재  grep 김민준|박서연|민준|서연|김재현|이수진|박정훈|최은영|장녀|Minjun|Seoyeon  (index/style/script) → 0건
-시간 잔재      grep 오후|14:00|2:00 PM|\b14\b  → 0건. 나온 것은 SVG width="14"와 파티클 size 14(오탐)뿐
-이전 예식장    grep 인터컨티넨탈|파르나스|그랜드볼룸|테헤란|삼성중앙|tmap|강남구  → 0건 ("const mapCard"의 "t map" 오탐 1건)
-삭제 자산      grep gallery-placeholder|rsvp  (index/style/script) → 0건, /images/gallery-placeholder-1.png → 404 (참조 없음)
-계좌 6개       화면 번호에서 \D 제거 == data-copy : 6/6 True, aria-label "{관계} {이름} 계좌번호 복사" 6/6, 카피 account_info 원문 포함 6/6
-갤러리 순서    파일 [3,4,9,7,8,10,11,5,6,2,1], aria-label [1..11], loading eager 1장 + lazy 10장
-갤러리 alt     11/11이 매니페스트 "사용자 제공 자산" 표와 정확히 같음
-이미지 실측    gallery-01 1280x1600, 02 1150, 03 1178, 04 1191, 05 1125, 06 1124, 07 1177, 08 1205, 09 1204, 10 1191, 11 1188 (x1600),
-               venue-map 1122x838, hero 1024x1280, divider 1536x512, corner 1024x1024, og 1536x800  → HTML width/height와 전부 일치
-JPEG 메타데이터 11장 모두 APP0(JFIF)만 있고 EXIF/GPS 없음. PNG에 tEXt/iTXt/eXIf 청크 없음
-HTTP 상태      index/style/script/bgm.mp3/이미지 15종 + og-thumbnail → 전부 200. 브라우저 네트워크 로그에 4xx 없음
-               (bgm.mp3 206 ERR_ABORTED는 preload="metadata"의 정상 중단)
-날짜           new Date('2027-04-17').getDay()=6(토), 2027-04-01=4(목), 4월 30일, D-147 (2026-11-21 기준)
-node --check script.js → OK / HTML 태그 균형 → 닫히지 않은 태그 0, 짝 불일치 0 / 중복 id 0 / alt 없는 img 0 (18개 중)
-heading        h1 1 → h2 8 → h3 5 / 섹션 순서 hero, greeting, couple, calendar, gallery, venue, account, guestbook, share
-headless Chrome --force-prefers-reduced-motion → #dday-num "147" 즉시, 8개 .reveal 전부 is-visible
-headless Chrome 일반 → #dday-num "0" (data-target 147, 섹션 진입 시 카운트업)
-motion 토큰    명세 --ease-*/--dur-* 목록 vs style.css :root → diff 없음
-보안           .env → `git check-ignore -v` = .gitignore:3 (제외됨). 커밋 대상(추적+미추적, ignore 제외) 텍스트·바이너리에서
-               sk-…, sk-proj, Bearer, AKIA, ghp_, AIza, api_key="…" 패턴 → 0건. OPENAI_API_KEY 문자열은
-               generate_image.py:122,168의 오류 안내 문구뿐이고 .env.example은 값이 빈 칸
+node --check script.js                         → OK
+HTML 파서: 미닫힘 0, 잘못된 닫힘 0, 중복 id 0     CSS 중괄호 322/322
+script.js 의 #id 선택자 → 전부 index.html 에 존재
+잔재 grep (김민준|박서연|인터컨티넨탈|2026.10|오후 2시|가을|장미|Pretendard|Nanum|rsvp|tmap|
+          gallery-placeholder|share-card.png|share-card-2|TODO|console.log)
+          → style.css:21 "Nanum Myeongjo" 1건, 나머지 0
+계좌 6행: digits(\D 제거) === data-copy → 6/6 MATCH, aria-label 에 이름 포함 6/6
+로컬 참조 21개 → 21/21 존재 | <img> width/height vs 실제 픽셀 17/17 일치
+배포 curl: / · index · style.css?v · script.js?v · bgm · images 18개 → 전부 200
+배포 vs 로컬 diff(줄바꿈 무시): index/style/script SAME, images 18 + bgm md5 SAME
+달력: 2027-04-01 = 목(4), 04-17 = 토(6) | D-day(2026-12-20 기준) = 118
+Firestore: runQuery limit20 200(글 0) / 거부 테스트 13건 403
+git: HEAD = origin/main = 385da33, 미추적 print/ 만 | .env → .gitignore:3, 이력에 없음, sk-/AIza 패턴 0
 ```
-
----
 
 ## 1. 정보 정합성
 
-| 항목 | 컨셉시트 / 카피 값 | HTML / JS | 결과 |
-|------|------------|---------|------|
-| 신랑 이름 | 서주완 | index.html:73, 114, 333 / aria 335 | PASS |
-| 신부 이름 | 최윤경 | index.html:75, 122, 369 / aria 371 | PASS |
-| 신랑 부모 · 서열 | 서정표 · 이순영 의 장남 | index.html:113 | PASS |
-| 신부 부모 · 서열 | 최상덕 · 김순옥 의 차녀 | index.html:121 | PASS |
-| 영문 이름 | 삭제 (사용자 요청) | 없음 | PASS |
-| `<title>` | 주완 ♡ 윤경 — 2027.04.17 결혼합니다 | index.html:7 | PASS |
-| meta description | 카피 meta_description | index.html:9 (완전 일치, "오전 11시") | PASS |
-| og:title / twitter:title | 서주완 ♡ 최윤경 결혼합니다 | index.html:13, 21 | PASS |
-| og:description / twitter:description | 2027년 4월 17일 토요일 오전 11시 · 파티움하우스 수원 2층 그레이스켈리홀 | index.html:14, 22 | PASS |
-| 히어로 Save the Date | 04 . 17 . 2027 | index.html:71 | PASS |
-| 히어로 일시 · 장소 | 2027년 4월 17일 토요일 오전 11시 / 파티움하우스 수원 2층 그레이스켈리홀 | index.html:78-79 | PASS |
-| 달력 헤드라인 | 2027년 4월 17일 토요일 / 오전 11시 | index.html:135-136 | PASS |
-| 달력 data-target / aria-label / caption | 2027-04-17 / 2027년 4월 캘린더 / APRIL 2027 | index.html:139-140 | PASS |
-| 달력 렌더 | 4/1 목요일 시작, 5줄, 17일 토요일 강조 | 실측: 첫 줄 빈칸 4 + 1·2·3, 17 = `class="today sat"` | PASS |
-| D-day 라벨 | 주완 · 윤경의 결혼식까지 | index.html:150 | PASS |
-| D-day 보조 캡션 | 오전 11시 / 파티움하우스 수원 2층 그레이스켈리홀 | index.html:152 | PASS |
-| D-day 값 | 2026-11-21 기준 D-147 | 실측 data-target 147 | PASS |
-| 예식장 / 홀 | 파티움하우스 수원 / 2층 그레이스켈리홀 | index.html:220-221 | PASS |
-| 도로명 / 지번 | 경기 수원시 팔달구 효원로 289 / 인계동 1124-5번지 | index.html:222-223, 242 | PASS |
-| 주소 복사 값 | 도로명 주소 문자열 그대로 | index.html:236 `data-copy-text`, script.js:770-779 (숫자 필터 없음) | PASS |
-| 지도 버튼 | 카카오맵 / 네이버지도 / 주소 복사 (T map 제거) | index.html:234-236. 검색어 디코드 결과 "파티움하우스 수원" | PASS |
-| 오시는 길 순서 | 자가용 → 주차 → 지하철 → 시내버스 → 시외버스 | index.html:240-313 | PASS |
-| 자가용 · 주차 · 지하철 | 카피 directions | 문구 일치 ("10번출구"를 "10번 출구"로 띄어 쓴 것만 다름) | PASS |
-| 시내버스 4개 노선 | 13-1·92-1 / 51 / 80·81 / 81, 하차 정류장·출구 9·1·1·10번 | index.html:255-274, 노선·정류장·출구 번호 누락·오타 없음 | PASS |
-| 시외버스 6개 노선 | 3007·3002 / 7000·7001 / M5342 / 4000 | index.html:280-311, 환승 노선(81·61번)·출구(7·4·8·10번) 일치 | PASS |
-| 계좌 6개 (은행·번호·예금주) | 카피 account_info | index.html:333-386, 스크립트 검증 6/6 | PASS |
-| 예금주 = 부모 함자 | 서정표·이순영 / 최상덕·김순옥 | index.html:347, 355, 377, 385 | PASS |
-| 푸터 | 2027 . 04 . 17 / 주완 & 윤경 | index.html:426-427 | PASS |
-| SHARE_TITLE / SHARE_DESC | 카피 kakao_share | script.js:14-15 (줄바꿈 구분까지 일치) | PASS |
-| 컬러 7종 `:root` · theme-color | 컨셉 palette | style.css:10-16, index.html:6 | PASS |
-| `TARGET_HOUR = 11` | 오전 11시 | script.js:18. **어디에서도 읽지 않는 상수**. D-day는 자정 기준 일수(script.js:399-404)라 11시 변경의 영향을 받지 않고 결과도 맞다. 당일은 하루 종일 "오늘" 문구 | **WARNING** (죽은 상수. 지우거나 "참고용" 주석을 달면 다음 사람이 헷갈리지 않는다) |
-| 컨셉 시트 본문 | — | 01의 sections_order "갤러리 (5장 스와이프…)", defaults_applied "갤러리 사진 5장 placeholder", 프론트엔드·QA 가이드의 "RSVP 폼", "이미지 9장"이 지금 상태(11장, RSVP 제거)와 다르다 | **WARNING** (문서만 낡음. 페이지에는 영향 없음. 01은 QA 수정 금지 범위라 concept-director가 갱신) |
-| 05 요약 제목 | — | `_workspace/05_frontend-developer_summary.md:1` 제목이 아직 "김민준 ♡ 박서연 청첩장". 공개 저장소에 그대로 올라간다 | **WARNING** (frontend-developer가 고치면 됨) |
-| D+ 문구 (예식 후) | 카피: "함께 걸어가는 {n}번째 날" | script.js:417 "함께 걸어가는 날 +" | **WARNING** (이전 판부터. 예식 다음 날부터만 보인다) |
+| 항목 | 확정 값 | HTML/JS 값 (위치) | 결과 |
+|------|---------|-------------------|------|
+| `<title>` | 주완 ♡ 윤경 — 2027.04.17 | index.html:7 동일 (카피 page_title 일치) | PASS |
+| meta description | 서주완 최윤경… 2027년 4월 17일 토요일 오전 11시, 파티움하우스 수원 2층 그레이스켈리홀 | index.html:9 (카피 일치) | PASS |
+| og:title / twitter:title | 서주완 ♡ 최윤경 결혼합니다 | :13, :21 | PASS |
+| og/twitter description | 2027년 4월 17일 토요일 오전 11시 · 파티움하우스 수원 2층 그레이스켈리홀 | :14, :22 | PASS |
+| og:image / twitter:image | images/share-card-3.png (절대 URL) | :15, :23, 실제 1200×630 = meta :16-17 | PASS |
+| og:url | https://joowop.github.io/wedding-letter/ | :18 | PASS |
+| 히어로 | SAVE THE DATE 04 . 17 . 2027 / 서주완 & 최윤경 / 일시·장소 | :70-78 | PASS |
+| 신랑 소개 | 서정표 · 이순영 의 장남 / 서주완 | :112-113 | PASS |
+| 신부 소개 | 최상덕 · 김순옥 의 차녀 / 최윤경 | :120-121 | PASS |
+| 영문 이름 | 없음 | 0건 | PASS |
+| 달력 | APRIL 2027, 17일(토) 강조 | :139 caption, script.js:380-399 (1일=목, 17=토 `today sat`) | PASS |
+| D-day | 2027-04-17 기준 | script.js:17 `TARGET_DATE_STR`, 자정 기준 일수 → 118(오늘) | PASS |
+| D-day 보조 캡션 | 일시·장소 | :149-151 (카피 calendar_message 일치) | PASS |
+| 오시는 길 이름·홀·주소·지번 | 파티움하우스 수원 / 2층 그레이스켈리홀 / 효원로 289 / 인계동 1124-5번지 | :298-301, :320 | PASS |
+| 자가용·주차·지하철 | 카피 02:71-87 | :318-329 (문구 일치, "10번출구"→"10번 출구" 띄어쓰기만) | PASS |
+| 시내버스 4노선 | 13-1·92-1 / 51 / 80·81 / 81 + 하차 정류장·출구 | :332-353 전부 일치 | PASS |
+| 시외버스 6노선 | 3007·3002 / 7000·7001 / M5342(61번 환승) / 4000 | :357-390 전부 일치 | PASS |
+| 섹션 순서 | hero, greeting, couple, calendar, account, gallery, venue, guestbook, share | :61→431 동일, RSVP 없음 | PASS |
+| 카피 섹션 사용 | greeting, account_message, gallery_message, guestbook_message, share_message | :93-100, :160-164, :238-241, :399-403, :434-436 | PASS |
+| 카카오 공유 | title/desc = 카피 kakao_share, 이미지 share-kakao-3.png | script.js:14-16 (800×800 = :1026-1027 imageWidth/Height) | PASS |
+| 푸터 | 2027 . 04 . 17 / 주완 & 윤경 | :446-447 | PASS |
+| 글꼴 | Gowun Batang(400/700) + Allura + Cormorant | index.html:28 링크는 정확. **style.css:21 `--font-ko` 대체 목록에 "Nanum Myeongjo" 잔존** | **FAIL** |
+| 예식 후 문구 | 카피: "함께 걸어가는 {n}번째 날" | script.js:419 "함께 걸어가는 날 +" | WARNING (예식 다음 날부터만 보임, 이전부터) |
 
----
-
-## 2. 모바일 반응형
+## 2. 계좌
 
 | 항목 | 결과 | 근거 |
 |------|------|------|
-| viewport 메타 | PASS | index.html:5 |
-| 가로 스크롤 320 / 375 / 414 | PASS | 실측 scrollWidth = 뷰포트 폭 (320, 375, 414). 아코디언 2개를 연 상태에서 main 하위 요소가 뷰포트 밖으로 나가는 것 0건 (갤러리 트랙의 화면 밖 슬라이드는 stage overflow로 잘림, 정상) |
-| 글자 잘림 | PASS | 320px에서 `p, dd, dt, li, h3, .btn, .copy-btn, .bus-tag, summary` 중 scrollWidth > clientWidth 0건 |
-| 계좌 줄 | PASS | 320px에서 가장 긴 "새마을금고 9002-1395-8968-1", "NH농협은행 302-1980-1732-61"도 한 줄, 복사 버튼과 겹치지 않음 |
-| 달력 | PASS | 320px에서 표 28~292px, 숫자 16px, 넘침 없음 |
-| 오시는 길 (긴 버스 안내) | PASS | 320px 스크린샷 확인. 태그 옆 dd가 자연스럽게 줄바꿈되고 카드 밖으로 나가지 않음 |
-| 글자 크기 조정 반영 | PASS | 실측 `.parents` 16px, 달력 숫자 16px, `.hero-info` 16px |
-| 히어로 일시·장소 줄 | PASS | `.nowrap` 두 덩어리로 나뉘어 320px에서도 한 줄. 스크롤 인디케이터와의 간격 375×667 28px, 414×736 36px, 320×568 20px, 375×812 겹침 없음 |
-| 짧은 화면에서 히어로 문구와 개나리 가지가 겹침 (지난 WARNING) | **WARNING → 직접 수정함** | 수정 전 375×667: "We're getting married"(top 177) · SAVE THE DATE · 날짜가 가지·꽃(이미지 위쪽 약 40%, ~267px) 위에 걸림. 414×736도 같은 현상. → style.css:1300-1305에 `@media (max-height: 760px) { .hero-content { padding-bottom: max(12vh, 72px); } .hero-savedate, .hero-names { margin-bottom: 18px; } }` 추가. 수정 후 375×667 eyebrow top 254, 414×736 315, 1280×720 293. 스크린샷에서 문구가 가지 아래 크림 여백에 놓인다. 높이 760px 넘는 화면(375×812 등)은 그대로 |
-| 아주 짧은 화면 (≤600px, iPhone SE 1세대 320×568) | **WARNING** (남음) | 최소 패딩 72px로도 eyebrow top 175라 가지 끝과 조금 겹친다. 글자는 일러스트 위 레이어라 읽을 수는 있다. 더 고치려면 `.hero-eyebrow`, `.hero-savedate`에 `text-shadow: 0 0 8px #FFFBF1` 크림 헤일로를 주는 디자인 판단이 필요해 적용하지 않음 |
+| 6행 표시 번호 숫자만 = `data-copy` | PASS | 서주완 110610845780 / 서정표 3510303626543 / 이순영 3520618839013 / 최윤경 3021980173261 / 최상덕 110432250485 / 김순옥 9002139589681 — 6/6 MATCH (index.html:172-225) |
+| 예금주·은행명 | PASS | 신한은행·농협·농축협·NH농협은행·신한은행·새마을금고, 확정 표와 동일 |
+| 복사 버튼 이름 | PASS | aria-label "신랑 아버지 서정표 계좌번호 복사" 형식, 보이는 글자 "복사" 포함(2.5.3 충족) |
+| `setupCopy` 숫자만 복사 | PASS | script.js:868 `.replace(/\D/g, '')` 후 `copyText` (clipboard → execCommand 폴백) |
+| 주소 복사는 문자열 그대로 | PASS | script.js:881-890 `btn.dataset.copyText` 그대로, index.html:314 "경기 수원시 팔달구 효원로 289" |
 
----
-
-## 3. 접근성
+## 3. 자산
 
 | 항목 | 결과 | 근거 |
 |------|------|------|
-| `<html lang="ko">` | PASS | index.html:2 |
-| 모든 `<img>` alt | PASS | 18개 모두 alt 있음. 장식(디바이더·코너)은 `aria-hidden="true"`, lightbox 이미지는 열 때 원본 alt 복사 |
-| alt ↔ 매니페스트 | PASS | 갤러리 11 + 약도 1 + 생성 이미지 4종 모두 일치 |
-| heading 계층 | PASS | h1 1(히어로 이름) → h2 8 → h3 5(오시는 길) |
-| 시멘틱 | PASS | main / section 9 / article / footer / figure+figcaption(약도) |
-| 갤러리 carousel role, 슬라이드 aria-label "사진 n / 11", 비활성 슬라이드 aria-hidden | PASS | index.html:166-200, script.js:489-491 |
-| 약도 카드 `role="button" tabindex="0"` + Enter/Space | PASS | index.html:227, script.js:716-721, 실측 Enter·Space 모두 열림 |
-| lightbox role=dialog, aria-modal, 열 때 포커스 닫기 버튼, Tab 트랩, Esc | PASS | 실측 activeElement=lightbox-close, Esc 후 포커스 #venue-map 복귀 |
-| lightbox aria-label 구분 | PASS | 약도 "약도 확대 보기", 갤러리 "사진 확대 보기" (실측) |
-| 토스트 role=status / D-day aria-live + aria-busy | PASS | index.html:440, 149 / script.js:437-444 |
-| 노랑·연두가 글자색으로 쓰인 곳 | PASS | `color:` 선언에서 0건 (이전 검증과 같고, 이번 변경에 색 변경 없음) |
-| 대비 (주요 쌍) | PASS | text/bg 12.45, muted/bg 5.39, muted/surface 4.95, accent/bg 5.60, 크림 글자/accent 버튼·버스 태그 5.60 (실측 computed rgb(255,251,241) on rgb(95,107,44)) |
-| 캔버스·정적 장식 aria-hidden | PASS | index.html:47, 50 |
-| 갤러리 사진을 키보드로 확대 | **WARNING** | stage는 ←/→로 넘길 수 있지만 슬라이드 `img`에 포커스·Enter 처리가 없어 키보드만으로는 lightbox를 열 수 없다. 제안: script.js:540-546에서 현재 슬라이드에 대해 stage `keydown` Enter → `openLightbox(idx)` 추가 |
-| 약도의 접근 가능한 이름 | **WARNING** (경미) | `aria-label="약도 크게 보기"`가 안쪽 img alt(역 출구·주차 정보)를 덮는다. 같은 정보가 아래 오시는 길 본문에 있어 정보 손실은 없다 |
-| 보조 `.btn` 테두리 연두 1.78:1 (지난 WARNING) | **WARNING** (그대로) | style.css:1124. 카카오맵·네이버지도·주소 복사·방명록·링크 복사 버튼 테두리가 크림 위에서 흐리다. 글자로 버튼임을 알 수 있어 WCAG 1.4.11 위반은 아님. 제안 `border-color: rgba(95,107,44,.35)` |
-| 꽃잎이 muted 글자 뒤를 지날 때 3.47:1 (지난 WARNING) | **WARNING** (그대로) | script.js:108 `#E8B21E` 가중치 .2. 1~2초 스쳐 가는 순간 한정 |
+| 로컬 참조 존재 | PASS | index.html 20개 + script.js 1개(share-kakao-3.png) 전부 존재. style.css 는 로컬 url() 없음 |
+| `<img>` width/height = 실제 픽셀 | PASS | 17/17 (hero 1024×1280, divider 1536×512, corner 1024², gallery 11장 각 실측값, venue-map 1122×838) |
+| alt | PASS | 장식 이미지는 aria-hidden, 사진·약도는 의미 있는 alt, lightbox img 는 열 때 alt 주입 |
+| 배포본 200 | PASS | /, index.html, style.css?v=20261220e, script.js?v=20261220e, audio/bgm.mp3(audio/mp3), images 18개 전부 200 |
+| 외부 의존성 HTTPS·200 | PASS | Google Fonts CSS, Kakao SDK 2.7.2, Firestore REST 모두 HTTPS, 200 |
+| 공유 이미지 크기 | PASS | share-card-3.png 1200×630(1.24MB), share-kakao-3.png 800×800(1.14MB) |
+| 미참조 파일 | WARNING | `images/og-thumbnail.png`(1.49MB) — 어디서도 참조 안 함. 지워도 되고 둬도 동작 영향 없음 |
+| 페이지 무게 | WARNING (하객 체감 가능) | 첫 화면 hero-illustration.png 1.70MB(fetchpriority high) + floral-corner 1.17MB + floral-divider 0.76MB, 그리고 `<audio preload="auto">`(index.html:41)로 bgm.mp3 2.73MB 를 재생 여부와 무관하게 즉시 받음. 모바일 데이터에서 첫 화면이 늦고 데이터 소모가 큼. 제안: preload="metadata"(재생 시작은 지금 로직 그대로), PNG 3장을 WebP/JPEG 로 변환 |
 
----
-
-## 4. 인터랙션
+## 4. 배포본 = 로컬
 
 | 항목 | 결과 | 근거 |
 |------|------|------|
-| D-day 계산 · 당일 · D+ 분기 | PASS | script.js:399-419, 자정 기준 정수 일수 |
-| 카운트업 1200ms, reduced 즉시 값 | PASS | headless 일반 "0" / reduced "147" |
-| 계좌 복사 | PASS (코드) | `data-copy` → `\D` 제거 → `navigator.clipboard.writeText` → 실패 시 textarea + `execCommand('copy')` → 실패 토스트 (script.js:733-767) |
-| 주소 복사 | PASS (코드) | `data-copy-text` 문자열 그대로, "주소가 복사되었습니다" 토스트 |
-| 갤러리 점 11개 + "n / 11" 카운터 | PASS | 실측 dots 11, total "11". 점은 DOM 슬라이드 수로 생성 (script.js:467-472) |
-| 갤러리 스와이프·화살표·키보드·자동 슬라이드(5s, viewport 게이팅, 조작 후 10s 정지) | PASS (코드) | script.js:483-562 |
-| 갤러리 → lightbox, ←/→ 이동, 처음·끝 순환 | PASS (실측) | 3번째 슬라이드 클릭 → gallery-09.jpg, → 07(카운터 4), ← 3번 → 03(카운터 1) |
-| 약도 → lightbox 단독 | PASS (실측) | 클릭·Enter·Space로 venue-map.png만 열림. 열린 상태에서 ←/→ 눌러도 약도 그대로이고 갤러리 카운터도 바뀌지 않음. 갤러리를 연 뒤 약도를 열어도 "약도 확대 보기"로 정확히 바뀜 |
-| lightbox 닫기 (Esc / 닫기 버튼 / 배경 클릭) · 포커스 복귀 · body overflow 복구 | PASS (실측) | 세 방법 모두 닫힘, 포커스 #venue-map 복귀, overflow "" |
-| 핀치 줌(1~3) / 더블탭 2.5 / 팬 / 아래로 100px 스와이프 닫기 | PASS (코드) | script.js:650-708, 약도도 같은 로직 공유 |
-| 음악 토글 | PASS (코드) | 클릭 시 play, aria-pressed/label 갱신, 페이드, 실패 토스트. audio/bgm.mp3 200 |
-| 카카오 공유 / Web Share / 링크 복사 폴백 | PASS (코드) | KAKAO_JS_KEY 비어 있으면 SDK 건너뜀 → Web Share → 복사 |
-| 방명록 placeholder | PASS | GUESTBOOK_URL 비어 있으면 "방명록은 준비 중입니다" 토스트, `href="#"` 이동 막음 |
-| og 메타 ↔ 카피 | PASS | 1절 참고 |
-| 음악 자동재생 시도 (명세 3-6) | **WARNING** (그대로) | 클릭으로만 재생. 브라우저 정책상 지금 방식이 더 안전하므로 명세 쪽을 고치는 것을 권장 |
-| 스와이프 속도 임계 / 핀치 중점 origin / lightbox exit scale | **WARNING** (그대로) | 명세 세부가 빠졌지만 동작에는 문제 없음 |
-| `navigator.vibrate` 콘솔 오류 | **WARNING** (경미) | 사용자 탭 전에 호출하면 Chrome이 "Blocked call to navigator.vibrate" 오류를 콘솔에 남긴다(이번에는 합성 이벤트로 테스트해서 발생). 실제 탭에서는 생기지 않고 try/catch로 감싸 있어 동작 영향 없음 |
+| git status | PASS | `?? print/` 만 (의도됨) |
+| HEAD = origin/main | PASS | fetch 후 둘 다 385da33 |
+| index/style/script 내용 | PASS | 배포본 curl → `diff --strip-trailing-cr` 동일 (31581/44528/53865 bytes) |
+| 이미지·음악 | PASS | 18개 + bgm md5 동일. Pages `cache-control: max-age=600`, css/js 는 `?v=20261220e` 로 캐시 우회 |
 
----
+## 5. 코드 건전성
 
-## 5. 모션 명세 구현도
+| 항목 | 결과 | 근거 / 제안 |
+|------|------|-------------|
+| `node --check` | PASS | |
+| HTML 태그 균형·중복 id | PASS | 미닫힘 0, 중복 id 0 |
+| CSS 중괄호 | PASS | 322/322 |
+| 없는 요소를 찾는 선택자 | PASS | script.js 의 #id 전부 존재, 클래스 선택자도 정적 HTML 또는 JS 생성 요소 |
+| console.log·TODO | PASS | 0 |
+| reduced-motion 분기 | PASS | 무한 애니메이션 6종(meshDrift·branchSway×2·kenBurns·scrollBounce·eqBounce) 모두 style.css:1532-1557 에서 정지, 캔버스는 script.js:97 에서 미생성, 자동 넘김 :496, lightbox 넘김 :672 즉시 전환 |
+| 죽은 코드 | WARNING | script.js:18 `TARGET_HOUR`(미사용, 이전부터), :522 `const w`(미사용), :822 `window.openLightbox`(지역 함수 :837 만 사용), :10 "PLACEHOLDERS — 실제 운영 시 채워주세요" 주석(이미 채워짐), index.html:138 `table data-target`(JS 는 상수 사용). 동작 영향 없음 |
+| lightbox: 넘김 애니메이션 중 추가 스와이프 | WARNING (하객 체감 가능) | `slideTo` 는 `sliding` 동안(약 400ms) 무시(:668)하는데, touchmove(:766-768)는 그 사이에도 `img.style.transform = translateX(dx)` 를 쓰고 touchend(:790-796)는 `slideTo` 가 무시돼도 바로 return 한다. 빠르게 연속으로 넘기면 사진이 끈 만큼 옆으로 밀린 채 멈춰 있다(다음 터치 때 풀림). 제안: :760 분기 맨 앞에 `if (sliding) return;` 을 넣어 애니메이션 중에는 손가락이 사진을 잡지 않게 하거나, :790 분기에서 `if (sliding) { img.style.transform = ''; ... return; }` 처리 |
+| lightbox: 확대 이동 가장자리 | WARNING (경미) | :756-759 는 `panStart` 기준으로 origin 을 계산하고 `clampPan` 이 잘라낸다. 가장자리 너머로 끌다 반대로 돌아오면 넘어간 거리만큼 사진이 움직이지 않는 "끈적한 가장자리" 구간이 생긴다. 제안: :759 `setTransform()` 직후 `panStart = { x: t.clientX - originX, y: t.clientY - originY }` 로 기준을 다시 잡기. 화면 회전 시 재클램프 없음(경미) |
+| lightbox 기타 논리 | PASS (확인) | single 모드: 축이 항상 'y'(:764), 화살표 무시(:696), 카운터 숨김 — 올바름. 확대 상태 더블탭: 1배로 복귀·origin 0(:730-733) — 올바름. 두 손가락 이후 남은 한 손가락은 끝까지 무시(:754, :777-787), touchcancel 정리(:813) — 올바름 |
+| 갤러리 본문 스와이프 축 고정 없음 | WARNING | script.js:519-535 는 세로 스크롤 중 손가락이 옆으로 50px 넘게 흔들리면 사진이 넘어간다(lightbox 와 달리 축 고정 없음, 이전부터). 제안: lightbox 와 같은 방식으로 처음 8px 이동 방향 고정 |
+| 키보드로 갤러리 사진 확대 | WARNING (이전부터) | :552-555 는 ←/→ 만 처리. 제안: `if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLightbox(idx); }` |
+| 링크 복사 폴백 | WARNING (하객 체감 가능) | :1006 `navigator.clipboard.writeText(location.href)` 만 사용 — 계좌 복사와 달리 execCommand 폴백이 없어, clipboard API 가 막힌 인앱 브라우저에서 "복사에 실패했습니다". :1043-1044 최종 폴백은 결과를 기다리지 않고 성공 토스트를 띄움. 또 `location.href` 라 해시·쿼리(#venue 등)가 붙은 주소가 복사될 수 있음. 제안: 두 곳 모두 `copyText(SHARE_URL)` 결과로 토스트 분기, :1039 `url: SHARE_URL` |
+| 데스크톱 lightbox 이전/다음 | WARNING (경미) | 마우스 사용자는 lightbox 안에서 사진을 넘길 버튼이 없음(키보드 ←/→ 만). 모바일 하객에겐 무관 |
 
-지난 리포트의 명세-구현 매핑 표(27 PASS)를 기준으로 바뀐 셀만 다시 확인했다. 이번 변경(이름·시간·예식장·갤러리·약도·RSVP 제거)은 모션 코드를 건드리지 않았다.
-
-| 항목 | 명세 (04) | 구현 | 결과 |
-|------|------|------|------|
-| --ease-* / --dur-* 토큰 | 명세 §5 | style.css:31-48, diff 없음 | PASS |
-| 꽃잎 파티클 CFG (비율·색·크기·opacity·통과 15~25s·살랑임·돌풍·개수 12/16/18/20·DPR) | §1-A | script.js:105-123, 260-275 (지난 판과 같음) | PASS |
-| visibilitychange / lightbox 시 정지 | Must | script.js:359-362, 613, 624. 약도 lightbox도 같은 `show()`를 거쳐 정지 | PASS |
-| 1-0 레이어 (캔버스 z0, pointer-events none, 섹션 투명 z1) | §1-0 | 지난 실측과 같음, CSS 변경 없음 | PASS |
-| 2-1 히어로 step-in 7단계 | §2-1 | style.css:363-369 | PASS (짧은 화면 수정은 패딩·마진만 바꿔 타이밍 영향 없음) |
-| 2-5 갤러리 첫 슬라이드 900ms·1.02·blur 4 | §2-5 | `.gallery-slide:first-child` → gallery-03.jpg에 적용 | PASS |
-| 2-6 공통 stagger (venue/account/guestbook/share) | §2-6 | script.js:60. `.rsvp` 선택자 제거 확인 | PASS |
-| 3-12 가지 살랑임 + 반전 코너 | Nice | style.css 지난 수정(top center) 유지 | PASS |
-| reduced-motion 글로벌 분기 | 모든 무한 루프 | style.css:1315-1341: 메시·ken-burns·가지·스크롤 bounce·이퀄라이저·펄스 `animation:none`, 파티클은 JS 미생성 + 캔버스 숨김 + 정적 장식 표시, reveal 즉시 | PASS |
-| 갤러리 점 width 트랜지션 | 명세 3-2가 직접 지시 vs layout 속성 금지 | style.css:757 `transition: width 300ms` | **WARNING** (그대로. 점이 5개에서 11개가 됐지만 8px 요소라 비용은 무시할 만함) |
-| 3-10 모서리 패럴랙스 (Nice) | — | 미구현 | **WARNING** (그대로) |
-| 공통 threshold 0.15~0.3 | — | 0.18 일괄 | **WARNING** (그대로) |
-| 버튼 hover scale / 카드 hover lift | §4 | 미구현 | **WARNING** (그대로, 데스크톱 전용) |
-| 디바이더·코너 이미지 가장자리 패치 | — | style.css:193-194, 525-526 마스크가 박스 안에서 완전히 투명해지지 않아 옅은 패치·세로 경계가 남음 | **WARNING** (그대로) |
-
----
-
-## 6. 배포 준비 / 공개 전 점검
+## 6. 접근성·가독성
 
 | 항목 | 결과 | 근거 |
 |------|------|------|
-| `.env` 제외 | PASS | `git check-ignore -v .env` → `.gitignore:3:.env`. `.env` 파일은 열지 않음 |
-| 커밋 대상에 API 키 | PASS | `git ls-files -co --exclude-standard` 전체(이미지·mp3 포함)에서 키 패턴 0건. `.env.example`은 `OPENAI_API_KEY=` 빈 값 |
-| 사진 위치 정보 | PASS | gallery-01~11.jpg 모두 EXIF 세그먼트 없음 (매니페스트 152행 "EXIF 제거"와 일치). PNG 텍스트 청크 없음 |
-| `.nojekyll` | PASS | 저장소 루트에 있음 (0 byte) |
-| 하위 경로 `/wedding-letter/` 호환 | PASS | index.html/style.css에 `/`로 시작하는 자산 경로 0건, CSS `url()` 외부 자산 없음. SHARE_IMAGE는 `location.pathname` 기준으로 계산(script.js:16) |
-| 외부 리소스 HTTPS | PASS | Google Fonts, jsdelivr Pretendard, (주석) Kakao SDK 모두 https. `http://` 0건 |
-| 깨진 이미지 · 404 | PASS | 15종 이미지 + og-thumbnail 200, 브라우저 네트워크 로그 4xx 0건 |
-| og 메타 구성 | PASS | og:type/title/description/image(+1536×800 실측 일치)/url/locale, twitter 4종 |
-| 갤러리 용량 | PASS | JPEG 133~302KB, 11장 합계 약 2.2MB. 첫 장만 eager |
-| placeholder 표시 | PASS | KAKAO_JS_KEY·GUESTBOOK_URL 주석 표기(script.js:12-13, index.html:406, 442) |
-| og:image / twitter:image 상대 경로 | **WARNING** | index.html:15, 23 `images/og-thumbnail.png`. 카카오톡·문자 미리보기는 절대 URL이 필요해 지금은 이미지가 안 뜰 수 있다. 아래 "사용자가 채울 항목" 참고 (배포 주소 확정 전이라 고치지 않음) |
-| README 데모 주소 | **WARNING** | README.md:5 `https://revfactory.github.io/wedding-letter/`. 실제 배포 계정 주소와 다를 수 있다. 사용자가 확인할 것 |
-| 히어로·OG PNG 용량 | **WARNING** (경미) | hero-illustration.png 1.6MB(첫 화면 fetchpriority high), og-thumbnail.png 1.4MB. 모바일 데이터에서 첫 화면이 늦게 뜰 수 있다. 원하면 WebP/JPEG로 변환(images/는 QA 수정 금지 범위라 제안만) |
+| 노랑·연두 글자색 | PASS | `color:` 선언에 primary/secondary/#F2C230/#B4C77A 사용 0건(면·테두리·포커스링에만). hover 노랑 면 위 브라운 7.68:1 |
+| 대비 | PASS | text/bg 12.45, muted/bg 5.39, muted/surface 4.95, accent/bg 5.60, accent/surface 5.14, 올리브 버튼 위 크림 5.60(눌림 #4F5A24 7.21), 버스 태그 5.60, lightbox 카운터 약 6.1 |
+| 13px 미만 한글 | PASS | 13px 미만은 style.css:168 `.section-eyebrow` 12px, :310 `.hero-savedate` 11px 두 곳뿐이고 둘 다 영문 |
+| heading 계층 | PASS | h1(히어로) → h2 ×8 → h3(오시는 길 5개) |
+| 버튼·링크 이름 | PASS | 음악·복사·지도·주소 복사·공유·갤러리 이전/다음·lightbox 닫기·약도 카드 모두 이름 있음 |
+| lightbox 모달 | PASS | role=dialog, aria-modal, 포커스 트랩(닫기 1개), Esc, 닫으면 포커스 복귀 |
+| D-day 낭독 | PASS | aria-live + 카운트업 중 aria-busy |
+| reduced-motion | PASS | 5번 표 참고 |
+| 계좌 버튼 좁은 폭 넘침 위험 | WARNING (확인 요청) | `.acc-group summary` 는 `white-space: nowrap`(style.css:990), 축소 규칙은 `max-width: 340px` 에만 있음(:1042-1045). 341~359px 폭(예: 갤럭시 Z 폴드 커버 화면 약 344px)에서 아이콘+"신랑측 계좌번호"(17.5px)+"눌러서 보기 ⌄"(14.5px)의 추정 폭 약 260px 이 사용 가능 폭 약 250px 을 넘을 수 있음. 펼친 행의 `.acc-digits` nowrap 번호(17.5px)도 같은 폭에서 빠듯함. 브라우저로 344px 확인 요청. 넘치면 :1042 조건을 `max-width: 360px` 으로 |
+| `<details>` "눌러서 보기/접기" 낭독 | WARNING (경미) | 숨는 쪽이 display:none 이라 중복은 없음. 다만 이름이 "신랑측 계좌번호 눌러서 보기, 접힘" / "… 접기, 펼침" 처럼 상태를 두 번 말함. 제안: index.html:168, :204 의 `.acc-see` 에 `aria-hidden="true"` (네이티브 펼침 상태로 충분) |
+| 음악 버튼 상태 표현 | WARNING (경미) | script.js:938-939 가 aria-pressed 와 label("재생"↔"일시정지")을 함께 바꿔 "배경음악 일시정지, 눌림" 처럼 읽힘. 제안: label 을 "배경음악"으로 고정하고 aria-pressed 만 토글 |
+| 계좌 버튼 포커스 링 | WARNING (경미) | style.css:1008 노랑 3px 링이 offset 2px 로 크림 위에 그려져 1.62:1(올리브 대비는 3.46:1). 키보드 사용자만 해당. 제안: `outline-color: var(--color-text)` 또는 offset 0 |
 
-### 사용자가 채울 항목 (FAIL 아님)
+## 7. 방명록 보안
 
-| 항목 | 위치 | 비고 |
+규칙(firestore.rules) 재검토: get 허용, list 는 limit ≤ 50, create 는 필드 3개 정확히·이름 1~20자·내용 1~300자·`createdAt == request.time`, update/delete 거부, 그 외 경로 전부 거부. 의도대로다.
+
+| 요청 (실서버) | 기대 | 결과 |
+|---------------|------|------|
+| runQuery guestbook limit 20 (페이지와 동일) | 200 | **200, 현재 글 0개** — PASS |
+| runQuery limit 51 / limit 없음 / GET 목록 / 다른 컬렉션(users) 조회 | 403 | 403 ×4 — PASS |
+| 생성: 이름 21자 / 빈 메시지 / 메시지 301자 / 임의 날짜(2027-04-17) / createdAt 없음 / 추가 필드 / 이름이 숫자 / 다른 컬렉션(notes) | 403 | 403 ×8 (PERMISSION_DENIED) — PASS |
+| 삭제(guestbook, 존재하지 않는 id) | 403 | 403 — PASS (`delete: if false` 가 존재 여부와 무관하게 거부) |
+| 기존 문서 수정 | 403 | **미실행** — 글이 0개라 대상 문서가 없음. 규칙상 `update: if false` |
+| 테스트 후 글 개수 | 0 | 0 (흔적 없음) |
+| 공백만 있는 이름·메시지 | — | WARNING: 페이지는 trim 후 검사(script.js:1238-1253)하지만 규칙은 `size() >= 1` 만 봐서 API 직접 호출로는 "   " 글이 가능. 제안: 규칙에 `&& request.resource.data.name.matches('.*\\S.*')`(message 도 동일) |
+| 서버측 도배 제한 | — | WARNING: 30초 쿨다운은 브라우저 localStorage 기준(:1257)이라 우회 가능. 문제 글은 Firebase 콘솔에서 삭제하는 운영 방식(규칙 주석)으로 수용 가능. 예식 전후로 가끔 확인 권장 |
+
+## 8. 공개 저장소
+
+| 항목 | 결과 | 근거 |
 |------|------|------|
-| og:url | index.html:18 | 예: `https://joowop.github.io/wedding-letter/` (배포 주소 확정 후) |
-| og:image, twitter:image 절대 URL | index.html:15, 23 | 예: `https://joowop.github.io/wedding-letter/images/og-thumbnail.png`. 카카오 디벨로퍼스에 사이트 도메인 등록 필요 |
-| KAKAO_JS_KEY + SDK `<script>` 주석 해제 | script.js:12, index.html:443 | 비어 있으면 Web Share / 링크 복사로 폴백 |
-| GUESTBOOK_URL | script.js:13 | 비어 있으면 "방명록은 준비 중입니다" 토스트 |
-| README 데모 주소 | README.md:5 | 실제 GitHub Pages 주소로 |
+| `.env` 제외 | PASS | `git check-ignore -v .env` → `.gitignore:3:.env`, `git log --all -- .env` 이력 0 (파일 내용은 열지 않음) |
+| `sk-` 긴 키 패턴 | PASS | 추적 파일 0, 커밋 이력 전체 0 |
+| 기타 키 패턴 | PASS | `AIza…` 0. 카카오 JS 키(script.js:12)·Firebase 프로젝트 ID(:1053)는 공개 가능한 값 |
 
----
+## 9. 문서 상태 (수정하지 않음, 목록만)
+
+- WARNING `_workspace/01_concept-director_concept-sheet.md` — :80 "갤러리 (5장…)", :85 "갤러리 사진 5장 placeholder", :55·:88·:95·:155 Nanum Myeongjo/Pretendard 글꼴, :58·:112·:148·:169 RSVP, :131-138·:167 이미지 9장·gallery-placeholder. 섹션 순서(:74-83)는 현재와 일치. :38 korean_serif 는 Gowun Batang 으로 갱신돼 있어 문서 안에서 서로 모순.
+- WARNING `_workspace/02_copy-writer_copy.md` — :16 한글 보조 "(Nanum Myeongjo)", :176-199 rsvp_message·RSVP 폼 라벨 잔존, :216 방명록 placeholder "축하의 마음을 한 줄 남겨주세요" ≠ 페이지 "축하의 마음을 남겨 주세요"(index.html:414), :222 "비밀번호 (4자리 — 수정/삭제용)" 필드는 페이지에 없음, :288 공유 헤더 "청첩장 공유하기" ≠ 페이지·:339 "청첩장 공유", :269 D+ 문구 ≠ script.js:419.
+- WARNING `_workspace/03_image-artist_manifest.md` — :17-21 gallery-placeholder-1~5 가 "성공"으로만 표기(파일은 삭제됨), :22 og-thumbnail 용도가 "og:image·카카오 공유"로 남음(실제는 share-card-3.png / share-kakao-3.png, og-thumbnail 은 미참조), :16 floral-corner 용도 "rsvp 카드 코너", share-card-3·share-kakao-3 생성 기록이 표에 없음.
+- WARNING `_workspace/04_motion-designer_motion-spec.md` — :90 `.rsvp` 섹션, :525·:644·:693 RSVP, :674 "이미지 6장 이하", :802 "갤러리 5장 … 2~5장 lazy", :808 "한글 폰트 (Nanum Myeongjo) 서브셋".
+- WARNING `_workspace/05_frontend-developer_summary.md` — :3 갱신 일자 2026-11-21, :14 index.html 386줄(현재 468), :18 외부 의존성 Nanum Myeongjo·Pretendard, :80-84 줄 번호 낡음(약도 225-231 → 현재 304-309, 갤러리 167-201 → 244-286, 계좌 313-367 → 167-231, 방명록 script.js:936-1187 → 1093-1299, style.css:1075-1195), :105 og-thumbnail 로 바꾸라는 배포 안내(이미 share-card-3 사용), :135 카운터 "Pretendard 12px"(현재 Gowun 13px), :136 약도 안내 "12px muted"(현재 14px 700 본문색), :195 "예금주 / 은행 / 계좌번호 세 줄"(현재 마크업은 이름 줄 + 은행·번호 한 줄).
+- WARNING `CLAUDE.md` 변경 이력 — 2026-11-22 Gowun Batang 교체, 2026-12-20 섹션 순서·계좌 버튼·lightbox 변경이 기록되지 않음(하네스 문서, 정보성).
 
 ## 발견된 이슈와 수정 제안
 
-### 직접 수정함
-- [x] **style.css:1300-1305** (WARNING, 하객 체감) 높이 760px 이하 화면에서 히어로 문구가 개나리 가지 위에 겹침 → `@media (max-height: 760px)`로 `.hero-content` padding-bottom `max(12vh, 72px)`, `.hero-savedate`/`.hero-names` margin-bottom 18px. 375×667, 414×736, 320×568, 1280×720에서 문구 위치와 스크롤 인디케이터 간격을 실측하고 스크린샷으로 확인함.
+### FAIL (보내기 전 수정)
+- [ ] **style.css:21** 이전 글꼴 잔재 `"Nanum Myeongjo"` 가 `--font-ko` 대체 목록에 남음. Google Fonts 가 늦거나 막힐 때 나눔명조가 설치된 기기에서는 확정 글꼴(고운바탕 하나)과 다른 글꼴로 보일 수 있다. → `--font-ko: "Gowun Batang", "Apple SD Gothic Neo", "Malgun Gothic", serif;` 로 한 단어 삭제. 수정 후 `?v=` 값 갱신(index.html:30).
 
-### 제안 (사용자 정보·구조·디자인 판단이 필요하거나 수정 금지 파일이라 적용하지 않음)
-- [ ] script.js:18 — `TARGET_HOUR` 미사용 → 지우거나 "참고용(D-day는 일 단위)" 주석.
-- [ ] script.js:540-553 — 키보드로 갤러리 사진 확대 불가 → stage `keydown`에 Enter/Space → `openLightbox(idx)`.
-- [ ] style.css:1124 — 보조 버튼 테두리 `rgba(95,107,44,.35)`.
-- [ ] style.css:193-194, 525-526 — 디바이더·코너 마스크를 박스 안에서 완전히 투명해지도록.
-- [ ] 320×568처럼 아주 짧은 화면 — `.hero-eyebrow`, `.hero-savedate`에 크림 text-shadow 헤일로 검토.
-- [ ] script.js:417 — 예식 후 문구를 카피 "함께 걸어가는 {n}번째 날"에 맞출지 결정.
-- [ ] `_workspace/01` — 갤러리 5장·RSVP·이미지 9장 서술 갱신 (concept-director).
-- [ ] `_workspace/03` 요약 표 4~8행 — gallery-placeholder-1~5.png를 "삭제됨(실사진으로 대체)"으로 표시 (image-artist). 지금은 "성공"으로만 적혀 있어 현재도 쓰는 것처럼 읽힌다.
-- [ ] `_workspace/05:1` — 제목의 예시 이름 "김민준 ♡ 박서연"을 실제 이름으로 (frontend-developer).
-- [ ] images/hero-illustration.png, og-thumbnail.png — 용량 축소 검토.
+### WARNING — 하객이 체감할 수 있는 것 (우선순위 순)
+- [ ] **script.js:760-773, 790-796** lightbox 에서 빠르게 연속으로 넘기면 사진이 옆으로 밀린 채 멈춤 → touchmove 스와이프 분기 앞에 `if (sliding) return;`.
+- [ ] **script.js:1004-1012, 1043-1044** 링크 복사에 폴백 없음·실패해도 성공 토스트 가능·해시 포함 주소 → `copyText(SHARE_URL)` 사용, 결과로 토스트 분기. :1039 도 `SHARE_URL`.
+- [ ] **style.css:990, 1042** 341~359px 폭에서 계좌 버튼 글자 넘침 가능 → 브라우저 344px 확인, 넘치면 `@media (max-width: 360px)`.
+- [ ] **index.html:41** `preload="auto"` 로 2.7MB 음악을 무조건 내려받음 + PNG 3장 3.6MB → `preload="metadata"`, 이미지 WebP/JPEG 변환 검토.
+- [ ] **script.js:519-535** 갤러리 본문에서 세로 스크롤 중 사진이 넘어갈 수 있음 → 축 고정.
+
+### WARNING — 그 밖
+- [ ] script.js:18, :522, :822, :10, index.html:138 죽은 코드·낡은 주석 정리.
+- [ ] script.js:756-759 확대 이동 가장자리 기준 재설정.
+- [ ] script.js:552-555 Enter/Space 로 갤러리 사진 확대.
+- [ ] index.html:168, :204 `.acc-see` 에 aria-hidden / script.js:938-939 음악 버튼 label 고정 / style.css:1008 포커스 링 색.
+- [ ] firestore.rules:19-24 공백만 있는 이름·메시지 거부 규칙(선택, 콘솔 재게시 필요).
+- [ ] images/og-thumbnail.png 미참조(삭제 또는 유지 결정).
+- [ ] script.js:419 예식 후 문구를 카피에 맞출지 결정.
+- [ ] `_workspace/01~05`, CLAUDE.md 문서 갱신(9번 목록).
 
 ## 검증하지 못한 것
-- 실제 iOS/Android 기기의 터치(스와이프, 핀치 줌, 아래로 스와이프 닫기)와 햅틱.
-- 실제 클립보드 복사: 미리보기 창에서 진짜 사용자 제스처를 만들 수 없어 코드 검토로 대신함.
-- 카카오톡·문자 링크 미리보기: og:url·절대 og:image·카카오 키가 아직 없음.
-- GitHub Pages 실제 배포 URL에서의 동작: 로컬 서버 루트(`/`)에서만 확인했다. 하위 경로 호환은 상대 경로 정적 점검으로 판단함.
-- 외부 지도 링크(카카오맵·네이버지도)가 실제로 파티움하우스 수원을 첫 결과로 보여 주는지: 외부 사이트라 열어 보지 않음 (URL의 검색어만 확인).
-- 60fps 실측: 미리보기 창이 자주 백그라운드 상태여서 측정할 수 없었다.
+
+- 실제 화면 렌더링·375/344/320px 가로 넘침·터치 제스처·클립보드 동작·음악 자동재생·카카오 공유 창: 브라우저 도구 미사용(오케스트레이터 담당). 6번 계좌 버튼 폭은 계산 추정치다.
+- 카카오 디벨로퍼스의 사이트 도메인 등록 여부, 카카오톡 미리보기 캐시 상태.
+- Firebase 콘솔에 실제로 게시된 규칙 원문(동작으로만 확인, 로컬 firestore.rules 와 결과가 일치).
+- 기존 문서 수정(update) 거부 — 글이 0개라 대상 없음.
+- 히어로 일러스트 위 muted 글자 대비 — 이미지 배경이라 픽셀 샘플링이 필요.

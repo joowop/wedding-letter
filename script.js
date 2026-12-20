@@ -478,6 +478,8 @@
     let auto = null;
     let dragX = 0;
     let dragStartX = 0;
+    let dragStartY = 0;
+    let dragAxis = null;                              // null(미정) | 'x'(넘기기) | 'y'(세로 스크롤)
     let dragging = false;
     let inViewport = false;
     let userPaused = false;
@@ -512,14 +514,21 @@
       if (e.touches.length !== 1) return;
       dragging = true;
       dragStartX = e.touches[0].clientX;
+      dragStartY = e.touches[0].clientY;
+      dragAxis = null;
       dragX = 0;
       track.style.transition = 'none';
     }, { passive: true });
 
     track.addEventListener('touchmove', (e) => {
       if (!dragging) return;
-      dragX = e.touches[0].clientX - dragStartX;
-      const w = stage.clientWidth || 1;
+      const dx = e.touches[0].clientX - dragStartX;
+      const dy = e.touches[0].clientY - dragStartY;
+      if (dragAxis === null && Math.max(Math.abs(dx), Math.abs(dy)) > 8) {
+        dragAxis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+      }
+      if (dragAxis !== 'x') { dragX = 0; return; }    // 세로 스크롤 중이면 사진은 그대로
+      dragX = dx;
       track.style.transform = `translateX(calc(-${idx * 100}% + ${dragX}px))`;
     }, { passive: true });
 
@@ -710,6 +719,7 @@
 
     // Pinch / double-tap zoom
     img.addEventListener('touchstart', (e) => {
+      if (sliding) { cancelSwipe(); return; }         // 넘기는 애니메이션 중에는 새 터치를 받지 않음
       lb.classList.add('is-zooming');
       if (e.touches.length >= 2) {
         const a = e.touches[0], b = e.touches[1];
@@ -742,6 +752,7 @@
     }, { passive: true });
 
     img.addEventListener('touchmove', (e) => {
+      if (sliding) return;
       if (e.touches.length >= 2) {
         multiTouch = true;
         const a = e.touches[0], b = e.touches[1];
@@ -756,7 +767,8 @@
       } else if (e.touches.length === 1 && panStart && scale > 1) {
         originX = e.touches[0].clientX - panStart.x;
         originY = e.touches[0].clientY - panStart.y;
-        setTransform();
+        setTransform();                               // 범위 밖이면 여기서 가장자리로 고정됨
+        panStart = { x: e.touches[0].clientX - originX, y: e.touches[0].clientY - originY };
       } else if (e.touches.length === 1 && swipeStartY !== null) {
         const dx = e.touches[0].clientX - swipeStartX;
         const dy = e.touches[0].clientY - swipeStartY;
@@ -774,6 +786,7 @@
     }, { passive: true });
 
     img.addEventListener('touchend', (e) => {
+      if (sliding) { cancelSwipe(); return; }
       if (multiTouch) {
         lastDist = 0;                                 // 손가락 수가 바뀌면 거리 기준을 다시 잡음
         if (e.touches.length === 0) {                 // 확대 제스처 종료: 스와이프 판정 없이 정리만
@@ -1002,13 +1015,9 @@
     const btnKakao = $('#share-kakao');
 
     btnLink?.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(location.href);
-        haptic(15);
-        showToast('청첩장 링크가 복사되었습니다');
-      } catch (e) {
-        showToast('복사에 실패했습니다');
-      }
+      const ok = await copyText(SHARE_URL);           // 쿼리·해시를 뺀 주소, execCommand 대체 포함
+      if (ok) { haptic(15); showToast('청첩장 링크가 복사되었습니다'); }
+      else showToast('복사에 실패했습니다');
     });
 
     btnKakao?.addEventListener('click', () => {
@@ -1036,12 +1045,11 @@
       }
       // Web Share API 폴백
       if (navigator.share) {
-        navigator.share({ title: SHARE_TITLE, text: SHARE_DESC, url: location.href }).catch(() => {});
+        navigator.share({ title: SHARE_TITLE, text: SHARE_DESC, url: SHARE_URL }).catch(() => {});
         return;
       }
-      // 최종 폴백: 링크 복사
-      navigator.clipboard?.writeText(location.href);
-      showToast('청첩장 링크가 복사되었습니다');
+      // 최종 폴백: 링크 복사 (성공했을 때만 성공 안내)
+      copyText(SHARE_URL).then((ok) => showToast(ok ? '청첩장 링크가 복사되었습니다' : '복사에 실패했습니다'));
     });
   }
 
