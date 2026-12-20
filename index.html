@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Allura&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="style.css?v=20261220b">
+  <link rel="stylesheet" href="style.css?v=20261220c">
 </head>
 <body>
   <!-- 음악 토글 -->
@@ -288,7 +288,7 @@
         <ol class="gallery-dots" id="gallery-dots" aria-hidden="true"><!-- JS 가 슬라이드 수만큼 생성 --></ol>
         <p class="gallery-counter" id="gallery-counter" aria-hidden="true"><span id="gallery-cur">1</span> / <span id="gallery-total">11</span></p>
       </div>
-      <p class="gallery-hint">사진을 누르면 크게 볼 수 있어요</p>
+      <p class="gallery-hint">사진을 누르면 크게 볼 수 있어요<br>크게 본 상태에서도 옆으로 넘길 수 있어요</p>
     </section>
 
     <!-- 7. VENUE -->
@@ -454,6 +454,7 @@
       <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
     </button>
     <img class="lightbox-img" id="lightbox-img" alt="">
+    <div class="lightbox-count" id="lightbox-count" aria-hidden="true" hidden></div>
   </div>
 
   <!-- 토스트 -->
@@ -462,6 +463,6 @@
   <!-- 카카오 SDK (카카오톡 공유 버튼용) -->
   <script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js" crossorigin="anonymous" defer></script>
 
-  <script src="script.js?v=20261220b"></script>
+  <script src="script.js?v=20261220c"></script>
 </body>
 </html>

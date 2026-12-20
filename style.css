@@ -1404,6 +1404,22 @@ body::before { z-index: 0; }
 }
 .lightbox.is-open .lightbox-img { transform: none; }
 .lightbox.is-zooming .lightbox-img { transition: none; }
+.lightbox-count {
+  position: absolute;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 251, 241, 0.16);
+  color: #FFFBF1;
+  font-family: var(--font-ko);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  pointer-events: none;
+}
+.lightbox-count[hidden] { display: none; }
 .lightbox-close {
   position: absolute;
   top: 18px;

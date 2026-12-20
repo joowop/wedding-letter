@@ -572,6 +572,7 @@
     const lb = $('#lightbox');
     const img = $('#lightbox-img');
     const close = $('#lightbox-close');
+    const counter = $('#lightbox-count');
     if (!lb || !img || !close) return;
 
     const slides = $$('.gallery-slide img');
@@ -592,14 +593,29 @@
       img.style.transform = '';
     }
 
+    function updateCounter() {
+      if (!counter) return;
+      counter.hidden = single;
+      if (!single) counter.textContent = (currentIdx + 1) + ' / ' + slides.length;
+    }
+    function preloadNeighbors() {                    // 좌우 사진을 미리 받아 두어 넘길 때 끊기지 않게
+      if (single || slides.length < 2) return;
+      [currentIdx + 1, currentIdx - 1].forEach((k) => {
+        const s = slides[(k + slides.length) % slides.length];
+        if (s) { const pre = new Image(); pre.src = s.currentSrc || s.src; }
+      });
+    }
     function open(i) {
       single = false;
       currentIdx = i;
       show(slides[i].src, slides[i].alt, '사진 확대 보기');
+      updateCounter();
+      preloadNeighbors();
     }
     function openSingle(src, alt, label) {
       single = true;
       show(src, alt, label || '이미지 확대 보기');
+      updateCounter();
     }
     function show(src, alt, label) {
       reset();
@@ -632,6 +648,32 @@
       img.alt = slides[currentIdx].alt || '';
       reset();
       galleryAPI.show(currentIdx);
+      updateCounter();
+      preloadNeighbors();
+    }
+    // 좌우로 넘기기: dir +1 = 다음 사진, -1 = 이전 사진 (확대 화면 안에서의 스와이프)
+    let sliding = false;
+    function slideTo(dir) {
+      if (single || !galleryAPI || sliding) return;
+      const n = galleryAPI.count;
+      const next = (currentIdx + dir + n) % n;
+      lb.classList.remove('is-zooming');
+      if (isReduced()) { showIdx(next); return; }
+      sliding = true;
+      img.style.transition = 'transform 160ms ease-in, opacity 160ms ease-in';
+      img.style.transform = 'translateX(' + (dir > 0 ? -70 : 70) + 'vw)';
+      img.style.opacity = '0';
+      setTimeout(() => {
+        showIdx(next);
+        img.style.transition = 'none';
+        img.style.transform = 'translateX(' + (dir > 0 ? 70 : -70) + 'vw)';
+        void img.offsetWidth;                         // 강제 리플로우 후 들어오는 애니메이션 시작
+        img.style.transition = 'transform 220ms cubic-bezier(.2,.8,.2,1), opacity 220ms ease-out';
+        img.style.transform = '';
+        img.style.opacity = '';
+        setTimeout(() => { img.style.transition = ''; sliding = false; }, 240);
+      }, 160);
+      haptic(8);
     }
 
     close.addEventListener('click', closeFn);
@@ -645,8 +687,9 @@
       if (e.key === 'ArrowRight' && galleryAPI) showIdx((currentIdx + 1) % galleryAPI.count);
     });
 
-    // 위→아래 swipe 100px 로 닫기 (확대하지 않은 상태에서만)
+    // 확대하지 않은 상태의 한 손가락 스와이프: 좌우 = 이전/다음 사진, 위→아래 100px = 닫기
     let swipeStartY = null, swipeDY = 0;
+    let swipeStartX = null, swipeDX = 0, swipeAxis = null;   // swipeAxis: null(미정) | 'x' | 'y'
 
     // Pinch / double-tap zoom
     img.addEventListener('touchstart', (e) => {
@@ -657,9 +700,10 @@
       } else if (e.touches.length === 1) {
         const now = Date.now();
         swipeStartY = scale <= 1.05 ? e.touches[0].clientY : null;
-        swipeDY = 0;
+        swipeStartX = scale <= 1.05 ? e.touches[0].clientX : null;
+        swipeDY = 0; swipeDX = 0; swipeAxis = null;
         if (now - lastTap < 300) {
-          swipeStartY = null;
+          swipeStartY = null; swipeStartX = null;
           scale = scale > 1.05 ? 1 : 2.5;
           originX = 0; originY = 0;
           lb.classList.remove('is-zooming'); // smooth transition
@@ -688,20 +732,39 @@
         originY = e.touches[0].clientY - panStart.y;
         setTransform();
       } else if (e.touches.length === 1 && swipeStartY !== null) {
-        swipeDY = Math.max(0, e.touches[0].clientY - swipeStartY);
-        img.style.transform = `translateY(${swipeDY}px)`;
+        const dx = e.touches[0].clientX - swipeStartX;
+        const dy = e.touches[0].clientY - swipeStartY;
+        if (swipeAxis === null && Math.max(Math.abs(dx), Math.abs(dy)) > 8) {
+          swipeAxis = (!single && Math.abs(dx) > Math.abs(dy)) ? 'x' : 'y';   // 처음 움직인 방향으로 고정
+        }
+        if (swipeAxis === 'x') {
+          swipeDX = dx;
+          img.style.transform = 'translateX(' + dx + 'px)';                    // 손가락을 따라 좌우로 이동
+        } else if (swipeAxis === 'y') {
+          swipeDY = Math.max(0, dy);
+          img.style.transform = 'translateY(' + swipeDY + 'px)';
+        }
       }
     }, { passive: true });
 
     img.addEventListener('touchend', (e) => {
       if (e.touches.length === 0) {
-        if (swipeStartY !== null && swipeDY > 100) {
-          swipeStartY = null; swipeDY = 0;
+        if (swipeAxis === 'x' && Math.abs(swipeDX) > 45) {
+          const dir = swipeDX < 0 ? 1 : -1;           // 왼쪽으로 밀면 다음, 오른쪽으로 밀면 이전
+          swipeStartY = null; swipeStartX = null; swipeDY = 0; swipeDX = 0; swipeAxis = null;
+          lastDist = 0; panStart = null;
+          lastTap = 0;                                // 빠르게 연속으로 넘겨도 더블탭 확대로 오인하지 않게
+          slideTo(dir);
+          return;
+        }
+        if (swipeStartY !== null && swipeAxis === 'y' && swipeDY > 100) {
+          swipeStartY = null; swipeStartX = null; swipeDY = 0; swipeDX = 0; swipeAxis = null;
           lb.classList.remove('is-zooming');
           closeFn();
           return;
         }
-        swipeStartY = null; swipeDY = 0;
+        if (swipeAxis !== null) lastTap = 0;          // 끌었다 놓은 것은 탭이 아님
+        swipeStartY = null; swipeStartX = null; swipeDY = 0; swipeDX = 0; swipeAxis = null;
         lastDist = 0;
         panStart = null;
         if (scale < 1.05) reset();
