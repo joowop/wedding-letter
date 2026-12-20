@@ -1046,31 +1046,48 @@ body::before { z-index: 0; }
 
 .acc-list {
   list-style: none;
-  padding: 0 4px 14px;
+  padding: 0 4px 10px;
 }
+/* 펼친 목록의 글씨는 버튼 제목("신랑측 계좌번호")과 같은 크기 (사용자 요청 2026-12-20) */
 .acc-list li {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+  row-gap: 4px;
   align-items: center;
-  gap: 12px;
-  padding: 14px 18px;
+  padding: 16px 14px 16px 16px;
   border-top: 1px solid rgba(118, 102, 74, 0.15);
-  flex-wrap: wrap;
 }
-.acc-list li > .copy-btn { margin-left: auto; }
+.acc-list li > .copy-btn {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  min-height: 46px;
+  padding: 9px 16px;
+  font-size: 16px;
+}
 
 .acc-name {
+  grid-column: 1;
   font-family: var(--font-ko);
-  font-size: 14px;
+  font-size: 17.5px;
+  line-height: 1.45;
   color: var(--color-text);
   font-weight: 700;
-  flex: 1 0 100%;
 }
 .acc-num {
+  grid-column: 1;
   font-family: var(--font-ko);
-  font-size: 13.5px;
-  color: var(--color-muted);
-  letter-spacing: 0.02em;
-  flex: 1 1 auto;
+  font-size: 17.5px;
+  line-height: 1.5;
+  color: var(--color-text);
+  letter-spacing: 0;
+}
+.acc-bank, .acc-digits { display: block; }
+.acc-digits { white-space: nowrap; }
+@media (max-width: 340px) {
+  .acc-list li { padding: 14px 10px 14px 12px; column-gap: 8px; }
+  .acc-name, .acc-num { font-size: 16px; }
+  .acc-list li > .copy-btn { padding: 8px 12px; font-size: 15px; }
 }
 
 .copy-btn {
