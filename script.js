@@ -690,14 +690,26 @@
     // 확대하지 않은 상태의 한 손가락 스와이프: 좌우 = 이전/다음 사진, 위→아래 100px = 닫기
     let swipeStartY = null, swipeDY = 0;
     let swipeStartX = null, swipeDX = 0, swipeAxis = null;   // swipeAxis: null(미정) | 'x' | 'y'
+    // 두 손가락이 한 번이라도 닿은 제스처는 끝날 때까지(모든 손가락을 뗄 때까지) 스와이프로 보지 않는다.
+    // 확대하다가 한 손가락을 먼저 떼면 남은 손가락의 움직임이 "옆으로 밀기"로 읽혀 사진이 넘어가던 문제 방지.
+    let multiTouch = false;
+    function cancelSwipe() {
+      swipeStartY = null; swipeStartX = null; swipeDY = 0; swipeDX = 0; swipeAxis = null;
+    }
 
     // Pinch / double-tap zoom
     img.addEventListener('touchstart', (e) => {
       lb.classList.add('is-zooming');
-      if (e.touches.length === 2) {
-        const [a, b] = e.touches;
+      if (e.touches.length >= 2) {
+        const a = e.touches[0], b = e.touches[1];
         lastDist = Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY);
+        if (swipeAxis !== null && scale <= 1.05) img.style.transform = '';   // 밀던 중이면 제자리로
+        multiTouch = true;
+        cancelSwipe();
+        panStart = null;
+        lastTap = 0;                                  // 두 손가락 터치는 더블탭으로 세지 않음
       } else if (e.touches.length === 1) {
+        multiTouch = false;                           // 새 한 손가락 제스처 시작
         const now = Date.now();
         swipeStartY = scale <= 1.05 ? e.touches[0].clientY : null;
         swipeStartX = scale <= 1.05 ? e.touches[0].clientX : null;
@@ -719,14 +731,17 @@
     }, { passive: true });
 
     img.addEventListener('touchmove', (e) => {
-      if (e.touches.length === 2) {
-        const [a, b] = e.touches;
+      if (e.touches.length >= 2) {
+        multiTouch = true;
+        const a = e.touches[0], b = e.touches[1];
         const d = Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY);
         if (lastDist > 0) {
           scale = clamp(scale * (d / lastDist), 1, 3);
           setTransform();
         }
         lastDist = d;
+      } else if (multiTouch) {
+        // 확대 제스처에서 한 손가락만 남은 상태: 아무것도 하지 않음 (넘기기·닫기·이동 모두 무시)
       } else if (e.touches.length === 1 && panStart && scale > 1) {
         originX = e.touches[0].clientX - panStart.x;
         originY = e.touches[0].clientY - panStart.y;
@@ -748,6 +763,18 @@
     }, { passive: true });
 
     img.addEventListener('touchend', (e) => {
+      if (multiTouch) {
+        lastDist = 0;                                 // 손가락 수가 바뀌면 거리 기준을 다시 잡음
+        if (e.touches.length === 0) {                 // 확대 제스처 종료: 스와이프 판정 없이 정리만
+          multiTouch = false;
+          cancelSwipe();
+          panStart = null;
+          lastTap = 0;
+          if (scale < 1.05) reset();
+          lb.classList.remove('is-zooming');
+        }
+        return;
+      }
       if (e.touches.length === 0) {
         if (swipeAxis === 'x' && Math.abs(swipeDX) > 45) {
           const dir = swipeDX < 0 ? 1 : -1;           // 왼쪽으로 밀면 다음, 오른쪽으로 밀면 이전
@@ -770,6 +797,14 @@
         if (scale < 1.05) reset();
         lb.classList.remove('is-zooming');
       }
+    });
+
+    img.addEventListener('touchcancel', () => {
+      multiTouch = false;
+      cancelSwipe();
+      lastDist = 0; panStart = null; lastTap = 0;
+      if (scale < 1.05) reset();
+      lb.classList.remove('is-zooming');
     });
 
     lightboxAPI = { open, openSingle };
