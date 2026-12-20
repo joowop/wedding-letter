@@ -965,35 +965,37 @@ body::before { z-index: 0; }
   width: 100%;
   max-width: 360px;
   margin: 12px auto 0;
-  background: var(--color-surface);
-  border: 1px solid rgba(95, 107, 44, 0.22);   /* 아주 연한 테두리: 윤곽만 표시 (사용자 요청 2026-11-22) */
-  border-radius: 12px;
-  overflow: hidden;
+  background: transparent;
+  border-radius: 14px;
   text-align: left;
 }
-.acc-group + .acc-group { margin-top: 14px; }
+.acc-group + .acc-group { margin-top: 12px; }
+/* 올리브색으로 채운 큰 버튼 (사용자가 비교 화면에서 선택, 2026-12-20): 어르신도 버튼으로 알아볼 수 있게 */
 .acc-group summary {
   list-style: none;
   cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 16px 44px 16px 20px;
+  gap: 9px;
+  min-height: 62px;
+  padding: 18px;
+  background: var(--color-accent);
+  color: var(--color-bg);                      /* #FFFBF1 on #5F6B2C = 5.6:1 */
+  border-radius: 14px;
   font-family: var(--font-ko);
   font-weight: 700;
-  font-size: 14.5px;
-  line-height: 1.5;
-  color: var(--color-accent);
-  letter-spacing: 0.02em;
-  position: relative;
+  font-size: 17.5px;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  transition: background var(--dur-base) var(--ease-standard);
+  transition: background var(--dur-base) var(--ease-standard), border-radius var(--dur-base) var(--ease-standard);
 }
 .acc-ico {
   flex: 0 0 auto;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.5;
@@ -1001,27 +1003,46 @@ body::before { z-index: 0; }
   stroke-linejoin: round;
 }
 .acc-ico .fill { fill: currentColor; stroke: none; }
+.acc-group summary:active { background: #4F5A24; }
 .acc-group summary:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 2px var(--color-accent);   /* overflow:hidden 에 잘리지 않게 inset */
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
 }
 .acc-group summary::-webkit-details-marker { display: none; }
-.acc-group summary::after {
+/* 오른쪽 "눌러서 보기 ⌄" / 펼친 뒤 "접기 ⌃" */
+.acc-see {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14.5px;
+  font-weight: 700;
+}
+.acc-see::after {
   content: '';
-  position: absolute;
-  right: 24px;
-  top: 50%;
   width: 8px;
   height: 8px;
-  border-right: 1.5px solid var(--color-accent);
-  border-bottom: 1.5px solid var(--color-accent);
-  transform: translateY(-70%) rotate(45deg);
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
   transition: transform var(--dur-base) var(--ease-standard);
 }
-.acc-group[open] summary::after {
-  transform: translateY(-30%) rotate(-135deg);
+.acc-see .when-open { display: none; }
+.acc-group[open] .acc-see .when-closed { display: none; }
+.acc-group[open] .acc-see .when-open { display: inline; }
+.acc-group[open] .acc-see::after { transform: translateY(2px) rotate(-135deg); }
+.acc-group[open] summary { border-radius: 14px 14px 0 0; }
+.acc-group[open] .acc-list {
+  background: var(--color-surface);
+  border: 1px solid rgba(95, 107, 44, 0.28);
+  border-top: 0;
+  border-radius: 0 0 14px 14px;
 }
-.acc-group[open] summary { background: rgba(242, 194, 48, 0.10); }
+.acc-group[open] .acc-list > li:first-child { border-top: 0; }
+@media (max-width: 340px) {
+  .acc-group summary { font-size: 16px; padding: 16px 14px; gap: 7px; }
+  .acc-see { font-size: 13px; gap: 6px; }
+}
 
 .acc-list {
   list-style: none;
@@ -1057,12 +1078,13 @@ body::before { z-index: 0; }
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 6px 12px;
+  min-height: 38px;
+  padding: 7px 14px;
   border: 1.5px solid #7A8445;                 /* 보조 버튼 테두리: 크림 대비 3.9:1 */
   background: var(--color-bg);
   color: var(--color-accent);
   border-radius: 999px;
-  font-size: 13px;
+  font-size: 14px;
   font-family: var(--font-ko);
   font-weight: 700;
   letter-spacing: 0.02em;
