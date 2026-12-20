@@ -585,7 +585,18 @@
     let currentIdx = 0;
     let single = false;   // true: 약도 등 단독 이미지 (갤러리 순번·좌우 이동과 분리)
 
+    // 확대한 사진을 끌어 움직일 수 있는 범위 제한: 사진 가장자리가 화면 가장자리 안쪽으로 들어오지 않게.
+    // (확대한 크기가 화면보다 작은 방향으로는 움직이지 않고 가운데 고정)
+    function clampPan() {
+      const vw = lb.clientWidth || window.innerWidth;
+      const vh = lb.clientHeight || window.innerHeight;
+      const maxX = Math.max(0, (img.offsetWidth * scale - vw) / 2);
+      const maxY = Math.max(0, (img.offsetHeight * scale - vh) / 2);
+      originX = clamp(originX, -maxX, maxX);
+      originY = clamp(originY, -maxY, maxY);
+    }
     function setTransform() {
+      clampPan();
       img.style.transform = `translate(${originX}px, ${originY}px) scale(${scale})`;
     }
     function reset() {
